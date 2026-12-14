@@ -1,4 +1,5 @@
 // cores ANSI (as mesmas da imagem) e barras de progresso
+import { createInterface } from 'node:readline';
 import { VERDE, AMBAR, VERM, CINZA } from './constantes.mjs';
 
 const ANSI = { [VERDE]: 32, [AMBAR]: 33, [VERM]: 31, [CINZA]: 90, b: 1, c: 36 };
@@ -36,4 +37,14 @@ export function progresso(linhas) {
     },
     fim() { if (timer) { clearInterval(timer); desenha(); } process.stderr.write('\n'); },
   };
+}
+
+// pergunta Y/n no terminal (Enter = sim); sem terminal interativo ou com a entrada fechada, responde não
+export async function confirmar(pergunta) {
+  if (!process.stdin.isTTY) return false;
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const r = await new Promise(ok => { rl.once('close', () => ok('n')); rl.question(pergunta, ok); });
+    return !/^(n|no|nao|não)$/i.test(r.trim());
+  } finally { rl.close(); }
 }

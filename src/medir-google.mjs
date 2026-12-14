@@ -1,5 +1,5 @@
 // medição pela API do PageSpeed Insights (servidores do Google)
-import { CATS, ENV, STS } from './constantes.mjs';
+import { CATS, ENV } from './constantes.mjs';
 import { resumo, validarLhr } from './resumo.mjs';
 
 async function psi(url, strategy, key) {
@@ -21,17 +21,17 @@ async function psi(url, strategy, key) {
   }
 }
 
-// mede uma página (mobile e desktop em paralelo: nos servidores do Google isso não distorce a nota)
-export async function medirGoogle(p, pi, runs, key, prog, linha) {
-  await Promise.all(STS.map(async ([st], si) => {
-    prog.inicio(linha(pi, si));
+// mede os dispositivos `sts` de uma página, em paralelo (nos servidores do Google isso não distorce a nota)
+export async function medirGoogle(p, pi, sts, runs, key, prog, linha) {
+  await Promise.all(sts.map(async st => {
+    prog.inicio(linha(pi, st));
     const rs = [];
     let erro;
     for (let i = 0; i < runs; i++) {
-      try { rs.push(await psi(p.url, st, key)); prog.passo(linha(pi, si)); }
+      try { rs.push(await psi(p.url, st, key)); prog.passo(linha(pi, st)); }
       catch (e) {
-        erro = e.message; prog.passo(linha(pi, si), true);
-        if (/chave inválida/.test(erro)) { while (++i < runs) prog.passo(linha(pi, si), true); }
+        erro = e.message; prog.passo(linha(pi, st), true);
+        if (/chave inválida/.test(erro)) { while (++i < runs) prog.passo(linha(pi, st), true); }
       }
     }
     p[st] = resumo(rs, erro);

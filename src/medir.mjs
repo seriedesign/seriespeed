@@ -1,33 +1,54 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { HIST, IMG, STS, MODOS, VERDE, CINZA } from './constantes.mjs';
+import { HIST, IMG, STS, MODOS, VERDE, VERM, CINZA } from './constantes.mjs';
 import { obterChave } from './chave.mjs';
 import { linhas } from './formato.mjs';
 import { proximoId } from './historico.mjs';
 import { html, foto } from './imagem.mjs';
 import { medirLocal } from './medir-local.mjs';
 import { medirGoogle } from './medir-google.mjs';
-import { progresso, semCor, tela, telaErr } from './terminal.mjs';
+import { confirmar, progresso, semCor, tela, telaErr } from './terminal.mjs';
 
 export async function medir({ base, pages, runs, local, serie }) {
   const key = local ? null : await obterChave();
   const modo = key ? 'google' : serie ? 'serie' : 'paralelo';
   const k = telaErr;
   console.error(`\n  ${k('b', 'seriespeed')} ${k(CINZA, '·')} ${k('c', base.host)} ${k(CINZA, `· ${MODOS[modo]} · ${runs} execução(ões) por página e dispositivo`)}\n`);
-  const linha = (pi, si) => pi * STS.length + si;
-  const prog = progresso(pages.flatMap(p => STS.map(([, t]) => ({ rot: `${p.nome} · ${t}`, feito: 0, total: runs }))));
+  // tarefas: [{ p, pi, sts }] — quais dispositivos de cada página medir (na 1ª vez, todos)
+  const rodar = async tarefas => {
+    const idx = new Map(), ls = [];
+    for (const { p, pi, sts } of tarefas) for (const st of sts) {
+      idx.set(`${pi}:${st}`, ls.length);
+      ls.push({ rot: `${p.nome} · ${STS.find(([s]) => s === st)[1]}`, feito: 0, total: runs });
+      delete p[st];
+    }
+    const linha = (pi, st) => idx.get(`${pi}:${st}`);
+    const prog = progresso(ls);
+    const um = ({ p, pi, sts }) => modo === 'google'
+      ? medirGoogle(p, pi, sts, runs, key, prog, linha)
+      : medirLocal(p, pi, sts, runs, prog, linha);
+    // a home sempre primeiro, depois categoria e produto, uma página por vez. No Google, mobile e desktop da mesma
+    // página rodam juntos. No local, paralelo derruba a nota mobile por disputa de CPU (cada Chrome mede mobile e
+    // desktop em sequência), então só as páginas rodam em paralelo, e --serie mede uma por vez.
+    const [primeira, ...resto] = tarefas;
+    await um(primeira);
+    if (modo !== 'paralelo') for (const t of resto) await um(t);
+    else await Promise.all(resto.map(um));
+    prog.fim();
+  };
+  const todos = STS.map(([st]) => st);
+  await rodar(pages.map((p, pi) => ({ p, pi, sts: todos })));
 
-  const medirPagina = modo === 'google'
-    ? (p, pi) => medirGoogle(p, pi, runs, key, prog, linha)
-    : (p, pi) => medirLocal(p, pi, runs, prog, linha);
-  // a home sempre primeiro, depois categoria e produto, uma página por vez. No Google, mobile e desktop da mesma
-  // página rodam juntos. No local, paralelo derruba a nota mobile por disputa de CPU (cada Chrome mede mobile e
-  // desktop em sequência), então só as páginas rodam em paralelo, e --serie mede uma por vez.
-  await medirPagina(pages[0], 0);
-  const resto = pages.slice(1);
-  if (modo !== 'paralelo') for (const [i, p] of resto.entries()) await medirPagina(p, i + 1);
-  else await Promise.all(resto.map((p, i) => medirPagina(p, i + 1)));
-  prog.fim();
+  // antes de salvar: se algo falhou, oferece tentar de novo só o que falhou
+  for (;;) {
+    const falhas = pages.map((p, pi) => ({ p, pi, sts: todos.filter(st => p[st].erro) })).filter(t => t.sts.length);
+    if (!falhas.length) break;
+    const nomes = falhas.flatMap(t => t.sts.map(st => `${t.p.nome} · ${STS.find(([s]) => s === st)[1]}`));
+    console.error(telaErr(VERM, `✗ ${nomes.length} falharam: ${nomes.join(', ')}`));
+    if (!await confirmar('Tentar de novo as que falharam? [Y/n] (n = finalizar e gerar a imagem): ')) break;
+    console.error();
+    await rodar(falhas);
+  }
 
   const id = proximoId();
   const data = new Date().toLocaleDateString('pt-BR');
