@@ -1,0 +1,12 @@
+{
+  "name": "seriespeed",
+  "version": "1.0.0",
+  "description": "PageSpeed (Lighthouse local) de home, categoria e produto, com imagem pra task",
+  "type": "module",
+  "bin": { "seriespeed": "index.mjs" },
+  "engines": { "node": ">=18.20" },
+  "dependencies": {
+    "chrome-launcher": "^1.1.2",
+    "lighthouse": "^12.6.0"
+  }
+}
