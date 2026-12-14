@@ -9,6 +9,10 @@ Por padrão usa a API oficial do **Google PageSpeed Insights**: a nota bate com 
 Precisa de Node 18+ e Google Chrome (usado pra gerar a imagem). Deixe esta pasta num lugar fixo (histórico e chave ficam dentro dela) e, aqui dentro:
 
 ```
+npm install
+```
+e depois para usar o comando em qualquer pasta
+```
 npm install -g .
 ```
 
