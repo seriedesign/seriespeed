@@ -13,6 +13,7 @@ export async function worker({ url, runs }) {
   const out = {};
   try {
     for (const [st] of STS) {
+      process.send({ inicio: st });
       const rs = [];
       let erro;
       for (let i = 0; i < runs; i++) {
@@ -37,6 +38,7 @@ export const medirLocal = (p, pi, runs, prog, linha) => new Promise(ok => {
   let errTxt = ''; // stderr do worker não vai pra tela (estragaria as barras); guarda pra mensagem de erro
   w.stderr.on('data', d => errTxt = (errTxt + d).slice(-2000));
   w.on('message', m => {
+    if (m.inicio) prog.inicio(linha(pi, STS.findIndex(([st]) => st === m.inicio)));
     if (m.passo) prog.passo(linha(pi, STS.findIndex(([st]) => st === m.passo)), m.erro);
     if (m.fim) Object.assign(p, m.fim);
   });

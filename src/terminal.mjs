@@ -16,9 +16,9 @@ export function progresso(linhas) {
     quadro++;
     let out = altura ? `\x1b[${altura}A` : '';
     for (const l of linhas) {
-      const ch = Math.round(24 * l.feito / l.total), pronto = l.feito >= l.total;
-      const ico = pronto ? (l.erro ? k(VERM, '✗') : k(VERDE, '✓')) : k('c', SP[quadro % SP.length]);
-      out += `\x1b[2K  ${ico} ${l.rot.padEnd(larg)}  ${k(pronto && l.erro ? VERM : pronto ? VERDE : 'c', '█'.repeat(ch))}${k(CINZA, '░'.repeat(24 - ch))} ${l.feito}/${l.total}\n`;
+      const ch = Math.round(24 * l.feito / l.total), pronto = l.feito >= l.total, espera = !pronto && !l.ativo;
+      const ico = pronto ? (l.erro ? k(VERM, '✗') : k(VERDE, '✓')) : espera ? k(CINZA, '·') : k('c', SP[quadro % SP.length]);
+      out += `\x1b[2K  ${ico} ${l.rot.padEnd(larg)}  ${k(pronto && l.erro ? VERM : pronto ? VERDE : 'c', '█'.repeat(ch))}${k(CINZA, '░'.repeat(24 - ch))} ${espera ? k(CINZA, 'aguardando') : `${l.feito}/${l.total}`}\n`;
     }
     const s = Math.round((Date.now() - ini) / 1000);
     out += `\x1b[2K  ${k(CINZA, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} decorridos`)}\n`;
@@ -28,6 +28,7 @@ export function progresso(linhas) {
   const timer = tty && setInterval(desenha, 100);
   if (tty) desenha();
   return {
+    inicio(i) { linhas[i].ativo = true; }, // sai de "aguardando" e começa a girar
     passo(i, erro) {
       const l = linhas[i];
       l.feito++; if (erro) l.erro = true;

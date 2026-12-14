@@ -24,6 +24,7 @@ async function psi(url, strategy, key) {
 // mede uma página (mobile e desktop em paralelo: nos servidores do Google isso não distorce a nota)
 export async function medirGoogle(p, pi, runs, key, prog, linha) {
   await Promise.all(STS.map(async ([st], si) => {
+    prog.inicio(linha(pi, si));
     const rs = [];
     let erro;
     for (let i = 0; i < runs; i++) {
