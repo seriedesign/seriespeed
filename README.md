@@ -71,3 +71,7 @@ Os dados de usuários reais são uma média móvel de 28 dias: uma melhoria no s
 No `--local`, home, categoria e produto rodam ao mesmo tempo (1 processo e 1 Chrome por página). É mais rápido, mas as três análises disputam a CPU e a nota de performance no **mobile** cai: numa página simples, 100 em série virou 81–84 em paralelo. Pra número absoluto, use `--local --serie`. Pra antes/depois, tanto faz, desde que as duas rodadas usem o mesmo modo.
 
 O modo Google não tem esse problema: a análise roda nos servidores do Google.
+
+## Valores padrão (settings.json)
+
+`seriespeed --config` cria (se não existir) e mostra o `settings.json` na pasta do app. Chaves: `runs` (3), `maxRuns` (10), `local` (false), `serie` (false). Flags da linha de comando têm prioridade: `--runs=5`, `--local`/`--no-local`, `--serie`/`--no-serie`. O arquivo é local (está no `.gitignore`).
