@@ -20,11 +20,12 @@ export async function medir({ base, pages, runs, local, serie }) {
   const medirPagina = modo === 'google'
     ? (p, pi) => medirGoogle(p, pi, runs, key, prog, linha)
     : (p, pi) => medirLocal(p, pi, runs, prog, linha);
-  // a home sempre primeiro (garante os dados dela mesmo se o resto falhar ou for interrompido);
-  // depois as demais em paralelo. Local paralelo derruba a nota mobile por disputa de CPU: --serie mede uma por vez.
+  // a home sempre primeiro, depois categoria e produto, uma página por vez. No Google, mobile e desktop da mesma
+  // página rodam juntos. No local, paralelo derruba a nota mobile por disputa de CPU (cada Chrome mede mobile e
+  // desktop em sequência), então só as páginas rodam em paralelo, e --serie mede uma por vez.
   await medirPagina(pages[0], 0);
   const resto = pages.slice(1);
-  if (modo === 'serie') for (const [i, p] of resto.entries()) await medirPagina(p, i + 1);
+  if (modo !== 'paralelo') for (const [i, p] of resto.entries()) await medirPagina(p, i + 1);
   else await Promise.all(resto.map((p, i) => medirPagina(p, i + 1)));
   prog.fim();
 
